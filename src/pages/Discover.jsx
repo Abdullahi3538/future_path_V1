@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { faculties } from '../data/faculties';
 import { useLang } from '../context/LanguageContext';
+import { ROUTES } from '../constants/routes';
 
 const DIM_KEYS = ['tech', 'math', 'science', 'business', 'social', 'arts'];
 
@@ -25,7 +27,7 @@ function rankFaculties(weights) {
     .sort((a, b) => b.s - a.s);
 }
 
-export default function Discover({ navigate, onViewFaculty }) {
+export default function Discover({ onStartQuiz, onViewFaculty }) {
   const { t } = useLang();
   const [weights, setWeights] = useState({ ...INITIAL_WEIGHTS });
   const [compareA, setCompareA] = useState('');
@@ -83,40 +85,21 @@ export default function Discover({ navigate, onViewFaculty }) {
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => navigate('quiz')}
+                  onClick={onStartQuiz}
                   className="rounded-2xl bg-brand-gold px-7 py-3 text-sm font-semibold text-brand-blue transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(200,168,75,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold"
                 >
                   {t.discoverOpenQuiz}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('browse')}
+                <Link
+                  to={ROUTES.browse}
                   className="rounded-2xl border border-white/25 bg-white/10 px-7 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
                   {t.discoverOpenBrowse}
-                </button>
+                </Link>
               </div>
             </div>
 
-            <div className="rounded-[28px] border border-white/15 bg-white/5 p-6 shadow-[0_24px_60px_rgba(0,0,0,0.18)] backdrop-blur-xl">
-              <div className="mb-5 text-sm uppercase tracking-[0.25em] text-white/70">Live match preview</div>
-              <div className="grid gap-3">
-                <div className="rounded-[18px] bg-white/10 p-4 text-white transition hover:bg-white/15">
-                  <div className="mb-2 text-[13px] uppercase tracking-[0.24em] text-white/60">Best faculty</div>
-                  <div className="text-[22px] font-semibold">{topThree[0]?.f.short || 'JUST Faculty'} · {topThree[0]?.f.tag}</div>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-[18px] bg-white/10 p-4 text-white transition hover:bg-white/15">
-                    <div className="text-[13px] uppercase tracking-[0.22em] text-white/60">Top pick score</div>
-                    <div className="mt-2 text-[20px] font-semibold">{Math.round((topThree[0]?.s || 0) * 1.2)}</div>
-                  </div>
-                  <div className="rounded-[18px] bg-white/10 p-4 text-white transition hover:bg-white/15">
-                    <div className="text-[13px] uppercase tracking-[0.22em] text-white/60">Slider balance</div>
-                    <div className="mt-2 text-[20px] font-semibold">{Object.values(weights).reduce((sum, n) => sum + n, 0)}/30</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+      
           </div>
         </div>
       </header>

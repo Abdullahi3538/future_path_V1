@@ -1,25 +1,63 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { THEME } from '../constants/theme';
 import { faculties, FILTER_TAGS } from '../data/faculties';
 import { useLang } from '../context/LanguageContext';
 
+const VALID_TAGS = new Set(FILTER_TAGS);
+
 export default function Browse({ onViewFaculty }) {
   const { t } = useLang();
-  const [activeTag, setActiveTag] = useState('All');
-  const [search, setSearch] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const filtered = faculties.filter(f => {
-    const tagOk = activeTag === 'All' || f.tag === activeTag;
-    const q = search.toLowerCase();
-    const searchOk =
-      !q ||
-      f.name.toLowerCase().includes(q) ||
-      f.short.toLowerCase().includes(q) ||
-      f.desc.toLowerCase().includes(q) ||
-      f.programs.some(p => p.toLowerCase().includes(q)) ||
-      f.careers.some(c => c.toLowerCase().includes(q));
-    return tagOk && searchOk;
-  });
+  const tagParam = searchParams.get('tag') || 'All';
+  const activeTag = VALID_TAGS.has(tagParam) ? tagParam : 'All';
+  const search = searchParams.get('q') || '';
+
+  const setActiveTag = (tag) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tag === 'All') next.delete('tag');
+        else next.set('tag', tag);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const setSearch = (value) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value) next.set('q', value);
+        else next.delete('q');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const clearFilters = () => {
+    setSearchParams({}, { replace: true });
+  };
+
+  const filtered = useMemo(
+    () =>
+      faculties.filter((f) => {
+        const tagOk = activeTag === 'All' || f.tag === activeTag;
+        const q = search.toLowerCase();
+        const searchOk =
+          !q ||
+          f.name.toLowerCase().includes(q) ||
+          f.short.toLowerCase().includes(q) ||
+          f.desc.toLowerCase().includes(q) ||
+          f.programs.some((p) => p.toLowerCase().includes(q)) ||
+          f.careers.some((c) => c.toLowerCase().includes(q));
+        return tagOk && searchOk;
+      }),
+    [activeTag, search],
+  );
 
   const filterLabels = { All: t.all, STEM: 'STEM', Health: 'Health', Business: 'Business', Social: 'Social' };
 
@@ -38,7 +76,7 @@ export default function Browse({ onViewFaculty }) {
         <input
           type="search"
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={(e) => setSearch(e.target.value)}
           placeholder={t.searchPlaceholder}
           className={`w-full rounded-[10px] border-[1.5px] py-3 pl-11 pr-24 font-serif text-sm text-neutral-800 shadow-sm outline-none transition focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10 ${
             search ? 'border-brand-blue' : 'border-brand-border'
@@ -56,7 +94,7 @@ export default function Browse({ onViewFaculty }) {
       </div>
 
       <div className="mb-7 flex flex-wrap gap-2">
-        {FILTER_TAGS.map(tag => (
+        {FILTER_TAGS.map((tag) => (
           <button
             key={tag}
             type="button"
@@ -84,10 +122,7 @@ export default function Browse({ onViewFaculty }) {
           <p className="mb-4 text-base">{t.noResults}</p>
           <button
             type="button"
-            onClick={() => {
-              setSearch('');
-              setActiveTag('All');
-            }}
+            onClick={clearFilters}
             className="rounded-lg bg-brand-blue px-5 py-2.5 font-serif text-[13px] text-white transition hover:bg-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold"
           >
             {t.clearSearch}
@@ -95,7 +130,7 @@ export default function Browse({ onViewFaculty }) {
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
-          {filtered.map(f => (
+          {filtered.map((f) => (
             <FacultyCard key={f.id} faculty={f} t={t} onClick={() => onViewFaculty(f)} search={search} />
           ))}
         </div>

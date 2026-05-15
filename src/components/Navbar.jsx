@@ -1,29 +1,60 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { THEME } from '../constants/theme';
 import { useLang } from '../context/LanguageContext';
+import { ROUTES } from '../constants/routes';
 
-export default function Navbar({ page, navigate }) {
+const RESULT_KEY = 'futurepath_quiz_result';
+
+export default function Navbar({ onStartQuiz }) {
   const { lang, t, toggle } = useLang();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [hasResult, setHasResult] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(RESULT_KEY);
+      setHasResult(!!raw);
+    } catch {
+      setHasResult(false);
+    }
+  }, [location.pathname]);
 
   const links = [
-    { id: 'home',     label: t.home },
-    { id: 'discover', label: t.discoverNav },
-    { id: 'quiz',     label: t.takeQuiz },
-    { id: 'browse',   label: t.faculties },
+    { path: ROUTES.home,     label: t.home },
+    { path: ROUTES.discover, label: t.discoverNav },
+    { path: ROUTES.quiz,    label: t.takeQuiz, isQuiz: true },
+    { path: ROUTES.browse,   label: t.faculties },
   ];
 
-  const go = (id) => {
-    navigate(id);
+  const go = (path, isQuiz = false) => {
+    if (isQuiz) onStartQuiz();
+    else navigate(path);
     setMobileOpen(false);
   };
+
+  const navClass = ({ isActive }) =>
+    `rounded-md px-3.5 py-2 text-[13px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-blue active:scale-[0.98] ${
+      isActive
+        ? 'bg-brand-gold text-brand-blue shadow-md'
+        : 'text-white/85 hover:bg-white/10 hover:text-white'
+    }`;
+
+  const mobileNavClass = ({ isActive }) =>
+    `rounded-lg px-4 py-3 text-left text-sm font-semibold transition active:scale-[0.99] ${
+      isActive ? 'bg-brand-gold text-brand-blue' : 'text-white/90 hover:bg-white/10'
+    }`;
+
+  const isResultActive = location.pathname === ROUTES.result;
 
   return (
     <nav className="sticky top-0 z-50 border-b border-white/10 bg-brand-blue shadow-[0_2px_12px_rgba(0,0,0,0.3)] backdrop-blur-sm transition-shadow duration-300">
       <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-3 px-4 py-3 md:px-6">
-        <button
-          type="button"
-          onClick={() => go('home')}
+        <NavLink
+          to={ROUTES.home}
+          onClick={() => setMobileOpen(false)}
           className="group flex cursor-pointer items-center gap-3 rounded-lg py-1 text-left outline-none ring-brand-gold/55 transition hover:opacity-95 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-blue"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-gold font-serif text-lg font-bold text-brand-blue shadow-md transition duration-200 group-hover:scale-105 group-active:scale-95">
@@ -37,23 +68,34 @@ export default function Navbar({ page, navigate }) {
               {THEME.universityShort}
             </span>
           </span>
-        </button>
+        </NavLink>
 
         <div className="hidden items-center gap-1 md:flex">
-          {links.map(({ id, label }) => (
+          {links.map(({ path, label, isQuiz }) =>
+            isQuiz ? (
+              <button
+                key={path}
+                type="button"
+                onClick={() => go(path, true)}
+                className={navClass({ isActive: location.pathname === path })}
+              >
+                {label}
+              </button>
+            ) : (
+              <NavLink key={path} to={path} className={navClass}>
+                {label}
+              </NavLink>
+            ),
+          )}
+          {hasResult && !isResultActive && (
             <button
-              key={id}
               type="button"
-              onClick={() => navigate(id)}
-              className={`rounded-md px-3.5 py-2 text-[13px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-blue active:scale-[0.98] ${
-                page === id
-                  ? 'bg-brand-gold text-brand-blue shadow-md'
-                  : 'text-white/85 hover:bg-white/10 hover:text-white'
-              }`}
+              onClick={() => navigate(ROUTES.result)}
+              className="ml-1 rounded-md bg-brand-gold px-3.5 py-2 text-[13px] font-semibold text-brand-blue shadow-md transition-all duration-200 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/70 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-blue active:scale-[0.98]"
             >
-              {label}
+              📊 {t.myResult || 'My Result'}
             </button>
-          ))}
+          )}
           <button
             type="button"
             onClick={toggle}
@@ -87,18 +129,43 @@ export default function Navbar({ page, navigate }) {
       {mobileOpen && (
         <div className="border-t border-white/10 bg-brand-blue/98 px-4 py-3 shadow-inner md:hidden animate-fade-in">
           <div className="flex flex-col gap-1">
-            {links.map(({ id, label }) => (
+            {links.map(({ path, label, isQuiz }) =>
+              isQuiz ? (
+                <button
+                  key={path}
+                  type="button"
+                  onClick={() => go(path, true)}
+                  className={
+                    location.pathname === path
+                      ? 'rounded-lg bg-brand-gold px-4 py-3 text-left text-sm font-semibold text-brand-blue'
+                      : 'rounded-lg px-4 py-3 text-left text-sm font-semibold text-white/90 hover:bg-white/10'
+                  }
+                >
+                  {label}
+                </button>
+              ) : (
+                <NavLink
+                  key={path}
+                  to={path}
+                  className={mobileNavClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {label}
+                </NavLink>
+              ),
+            )}
+            {hasResult && !isResultActive && (
               <button
-                key={id}
                 type="button"
-                onClick={() => go(id)}
-                className={`rounded-lg px-4 py-3 text-left text-sm font-semibold transition active:scale-[0.99] ${
-                  page === id ? 'bg-brand-gold text-brand-blue' : 'text-white/90 hover:bg-white/10'
-                }`}
+                onClick={() => {
+                  navigate(ROUTES.result);
+                  setMobileOpen(false);
+                }}
+                className="rounded-lg bg-brand-gold px-4 py-3 text-left text-sm font-semibold text-brand-blue transition active:scale-[0.99]"
               >
-                {label}
+                📊 {t.myResult || 'My Result'}
               </button>
-            ))}
+            )}
           </div>
         </div>
       )}

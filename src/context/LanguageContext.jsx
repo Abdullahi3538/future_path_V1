@@ -120,6 +120,27 @@ export const translations = {
 
     // Filter tags
     all: 'All',
+
+    // Chatbot
+    chatTitle: 'FuturePath Assistant',
+    chatOpen: 'Open chat assistant',
+    chatClose: 'Close chat',
+    chatClear: 'Clear chat',
+    chatSend: 'Send',
+    chatPlaceholder: 'Ask about faculties, programs, careers…',
+    chatWelcome:
+      "Hi! I'm your FuturePath guide for JUST. Ask me about any faculty, program, or how to choose your path.",
+    chatPoweredAI: 'Powered by AI',
+    chatPoweredLocal: 'Smart guide (add API key for full AI)',
+    chatError: 'Could not reach AI. Please try again.',
+    chatErrorFallback:
+      "Sorry, I couldn't connect to the AI service. Here's a tip: use the **Quiz** or **Browse** pages, or ask about a specific faculty like Medicine or Computer & IT.",
+    chatSuggestions: [
+      'Which faculty fits me?',
+      'Tell me about Medicine',
+      'Computer & IT programs',
+      'How do I apply?',
+    ],
   },
 
   so: {
@@ -237,6 +258,27 @@ export const translations = {
 
     // Filter tags
     all: 'Dhammaan',
+
+    // Chatbot
+    chatTitle: 'Kaaliyaha FuturePath',
+    chatOpen: 'Fur sheekaysiga',
+    chatClose: 'Xir sheekaysiga',
+    chatClear: 'Tirtir sheekaysiga',
+    chatSend: 'Dir',
+    chatPlaceholder: 'Weydii kulliyadaha, barnaamijyada, xirfadaha…',
+    chatWelcome:
+      'Salaam! Waxaan ahay hagaha FuturePath ee JUST. I weydii kulliyad kasta, barnaamij, ama sida loo doorto dariiqaaga.',
+    chatPoweredAI: 'AI ayaa shaqeeya',
+    chatPoweredLocal: 'Hagaha caqliga leh (ku dar API key si aad u hesho AI buuxa)',
+    chatError: 'AI lama gaarin. Fadlan isku day mar kale.',
+    chatErrorFallback:
+      'Waan ka xumahay, adeegga AI ma xirmo. Talo: isticmaal **Imtixaanka** ama **Fiiri Kulliyadaha**, ama weydii kulliyad gaar ah sida Caafimaadka ama Kombiyuutarka.',
+    chatSuggestions: [
+      'Kulliyaddee ii habboon?',
+      'Ii sheeg caafimaadka',
+      'Barnaamijyada IT',
+      'Sidee ayaan u codsan karaa?',
+    ],
   },
 };
 

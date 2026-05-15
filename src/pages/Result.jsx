@@ -134,7 +134,7 @@ function SharePanel({ result, t }) {
   );
 }
 
-export default function Result({ result, rawScores, onViewFaculty, onRetake }) {
+export default function Result({ result, rawScores, onViewFaculty, onRetake, onBrowse }) {
   const { t } = useLang();
   if (!result) return null;
   const { top, second, third, selectedProgram } = result;
@@ -294,6 +294,17 @@ export default function Result({ result, rawScores, onViewFaculty, onRetake }) {
           >
             {t.applyToJust}
           </a>
+        </div>
+
+        <div className="mt-10 flex flex-wrap justify-center gap-4">
+
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="rounded-lg bg-brand-gold px-6 py-3 font-serif text-sm font-bold text-brand-blue shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue active:translate-y-0"
+          >
+            ⬆️ Back to Top
+          </button>
         </div>
       </div>
     </div>

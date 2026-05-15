@@ -1,8 +1,10 @@
+import { Link } from 'react-router-dom';
 import { THEME } from '../constants/theme';
 import { faculties } from '../data/faculties';
 import { useLang } from '../context/LanguageContext';
+import { ROUTES } from '../constants/routes';
 
-export default function Home({ navigate, onViewFaculty }) {
+export default function Home({ onStartQuiz, onViewFaculty }) {
   const { t } = useLang();
   return (
     <div className="animate-fade-in-up">
@@ -28,25 +30,23 @@ export default function Home({ navigate, onViewFaculty }) {
           <div className="flex flex-wrap justify-center gap-3">
             <button
               type="button"
-              onClick={() => navigate('quiz')}
+              onClick={onStartQuiz}
               className="rounded-lg border border-transparent bg-brand-gold px-8 py-3.5 font-serif text-[15px] font-bold text-brand-blue shadow-glow transition hover:-translate-y-0.5 hover:shadow-glow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 focus-visible:ring-offset-brand-blue active:translate-y-0"
             >
               {t.startQuiz}
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('discover')}
+            <Link
+              to={ROUTES.discover}
               className="rounded-lg border border-brand-gold/50 bg-white/10 px-7 py-3.5 font-serif text-[15px] font-semibold text-white backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-white/15 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold active:translate-y-0"
             >
               {t.discoverNav} ✦
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('browse')}
+            </Link>
+            <Link
+              to={ROUTES.browse}
               className="rounded-lg border border-white/30 bg-transparent px-8 py-3.5 font-serif text-[15px] text-white transition hover:-translate-y-0.5 hover:border-white/50 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 active:translate-y-0"
             >
               {t.browseFaculties}
-            </button>
+            </Link>
           </div>
         </div>
       </section>
@@ -121,7 +121,7 @@ export default function Home({ navigate, onViewFaculty }) {
         <p className="mb-8 text-[15px] text-neutral-600">{t.readySub}</p>
         <button
           type="button"
-          onClick={() => navigate('quiz')}
+          onClick={onStartQuiz}
           className="rounded-lg bg-brand-blue px-10 py-3.5 font-serif text-[15px] font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-brand-blue-dark hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold active:translate-y-0"
         >
           {t.takeFreeQuiz}

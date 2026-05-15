@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 
 import Navbar       from './components/Navbar';
 import Footer       from './components/Footer';
 import FacultyModal from './components/FacultyModal';
+import ScrollToTop  from './components/ScrollToTop';
+import Chatbot      from './components/Chatbot';
 
 import Home     from './pages/Home';
 import Browse   from './pages/Browse';
@@ -14,28 +17,66 @@ import { questions }        from './data/questions';
 import { programQuestions } from './data/programQuestions';
 import { faculties }        from './data/faculties';
 import { useQuizProgress }  from './hooks/useQuizProgress';
+import { ROUTES }           from './constants/routes';
 
 const EMPTY_SCORES = { tech: 0, math: 0, science: 0, business: 0, social: 0, arts: 0 };
+const RESULT_KEY = 'futurepath_quiz_result';
 
 export default function App() {
-  const [page,         setPage]         = useState('home');
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [quizStep,     setQuizStep]     = useState(0);
-  const [quizStage,    setQuizStage]    = useState('faculty'); // 'faculty' or 'program'
+  const [quizStage,    setQuizStage]    = useState('faculty');
   const [scores,       setScores]       = useState({ ...EMPTY_SCORES });
   const [selected,     setSelected]     = useState(null);
   const [result,       setResult]       = useState(null);
   const [rawScores,    setRawScores]    = useState({ ...EMPTY_SCORES });
   const [modalFaculty, setModalFaculty] = useState(null);
-  const [selectedFaculty, setSelectedFaculty] = useState(null); // Faculty selected in stage 1
-  const [selectedProgram, setSelectedProgram] = useState(null); // Program selected in stage 2
-  const [programAnswers, setProgramAnswers] = useState([]); // Track all selected programs during stage 2
+  const [selectedFaculty, setSelectedFaculty] = useState(null);
+  const [selectedProgram, setSelectedProgram] = useState(null);
+  const [programAnswers, setProgramAnswers] = useState([]);
 
   const { saved, save, clear } = useQuizProgress();
 
-  const navigate = (p) => {
-    if (p === 'quiz') resetQuiz();
-    setPage(p);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const loadSavedResult = () => {
+    try {
+      const raw = localStorage.getItem(RESULT_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    const persisted = loadSavedResult();
+    if (!persisted) return;
+    setResult(persisted.result);
+    setRawScores(persisted.rawScores || { ...EMPTY_SCORES });
+  }, []);
+
+  useEffect(() => {
+    if (location.pathname !== ROUTES.result) return;
+    const persisted = loadSavedResult();
+    if (!persisted) return;
+    setResult(persisted.result);
+    setRawScores(persisted.rawScores || { ...EMPTY_SCORES });
+  }, [location.pathname]);
+
+  const saveResult = (resultData, scoresData) => {
+    const payload = {
+      result: resultData,
+      rawScores: scoresData,
+      updatedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(RESULT_KEY, JSON.stringify(payload));
+  };
+
+  const clearResult = () => {
+    localStorage.removeItem(RESULT_KEY);
+    setResult(null);
+    setRawScores({ ...EMPTY_SCORES });
   };
 
   const resetQuiz = () => {
@@ -43,11 +84,14 @@ export default function App() {
     setQuizStage('faculty');
     setScores({ ...EMPTY_SCORES });
     setSelected(null);
-    setResult(null);
-    setRawScores({ ...EMPTY_SCORES });
     setSelectedFaculty(null);
     setSelectedProgram(null);
     setProgramAnswers([]);
+  };
+
+  const startQuiz = () => {
+    resetQuiz();
+    navigate(ROUTES.quiz);
   };
 
   const handleResume = () => {
@@ -59,6 +103,7 @@ export default function App() {
 
   const handleStartFresh = () => {
     clear();
+    clearResult();
     resetQuiz();
   };
 
@@ -66,7 +111,6 @@ export default function App() {
     if (selected === null) return;
 
     if (quizStage === 'faculty') {
-      // Stage 1: Faculty selection quiz
       const optScores = questions[quizStep].options[selected].scores;
       const newScores = { ...scores };
       for (const k in optScores) newScores[k] = (newScores[k] || 0) + optScores[k];
@@ -78,7 +122,6 @@ export default function App() {
         setQuizStep(nextStep);
         save(nextStep, newScores);
       } else {
-        // Faculty quiz complete - rank faculties and move to program quiz
         const ranked = faculties
           .map(f => {
             let s = 0;
@@ -90,14 +133,13 @@ export default function App() {
         const topFaculty = ranked[0].f;
         setSelectedFaculty(topFaculty);
         setRawScores(newScores);
-        setQuizStep(0); // Reset to question 0 for program quiz
+        setQuizStep(0);
         setQuizStage('program');
         setSelected(null);
         clear();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } else {
-      // Stage 2: Program selection quiz
       const programQs = programQuestions[selectedFaculty.id];
       const selectedOption = programQs[quizStep].options[selected];
       const selectedProgramName = selectedOption.program;
@@ -112,7 +154,6 @@ export default function App() {
       if (quizStep < programQs.length - 1) {
         setQuizStep(quizStep + 1);
       } else {
-        // Program quiz complete - choose the program with the most selected answers
         const finalProgram = Object.entries(
           programAnswers.reduce((acc, program) => {
             if (!program) return acc;
@@ -123,13 +164,16 @@ export default function App() {
           .sort((a, b) => b[1] - a[1])
           .map(([program]) => program)[0];
 
-        setResult({
+        const finalResult = {
           top: selectedFaculty,
           selectedProgram: finalProgram,
           second: null,
           third: null,
-        });
-        setPage('result');
+        };
+
+        setResult(finalResult);
+        saveResult(finalResult, rawScores);
+        navigate(ROUTES.result);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
@@ -140,7 +184,6 @@ export default function App() {
       setQuizStep(quizStep - 1);
       setSelected(null);
     } else if (quizStage === 'program') {
-      // Go back to faculty quiz
       setQuizStage('faculty');
       setQuizStep(questions.length - 1);
       setSelectedFaculty(null);
@@ -152,38 +195,62 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-brand-cream text-neutral-900">
-      <Navbar page={page} navigate={navigate} />
+      <ScrollToTop />
+      <Navbar onStartQuiz={startQuiz} />
 
       <main className="flex-1">
-        {page === 'home'     && <Home     navigate={navigate} onViewFaculty={setModalFaculty} />}
-        {page === 'browse'   && <Browse   onViewFaculty={setModalFaculty} />}
-        {page === 'discover' && <Discover navigate={navigate} onViewFaculty={setModalFaculty} />}
-        {page === 'quiz'   && (
-          <Quiz
-            quizStep={quizStep}
-            quizStage={quizStage}
-            selectedFaculty={selectedFaculty}
-            selected={selected}
-            setSelected={setSelected}
-            onNext={handleNext}
-            onBack={handleBack}
-            savedProgress={saved}
-            onResume={handleResume}
-            onStartFresh={handleStartFresh}
+        <Routes>
+          <Route
+            path={ROUTES.home}
+            element={<Home onStartQuiz={startQuiz} onViewFaculty={setModalFaculty} />}
           />
-        )}
-        {page === 'result' && (
-          <Result
-            result={result}
-            rawScores={rawScores}
-            onViewFaculty={setModalFaculty}
-            onRetake={() => navigate('quiz')}
-            onBrowse={() => navigate('browse')}
+          <Route
+            path={ROUTES.browse}
+            element={<Browse onViewFaculty={setModalFaculty} />}
           />
-        )}
+          <Route
+            path={ROUTES.discover}
+            element={<Discover onStartQuiz={startQuiz} onViewFaculty={setModalFaculty} />}
+          />
+          <Route
+            path={ROUTES.quiz}
+            element={
+              <Quiz
+                quizStep={quizStep}
+                quizStage={quizStage}
+                selectedFaculty={selectedFaculty}
+                selected={selected}
+                setSelected={setSelected}
+                onNext={handleNext}
+                onBack={handleBack}
+                savedProgress={saved}
+                onResume={handleResume}
+                onStartFresh={handleStartFresh}
+              />
+            }
+          />
+          <Route
+            path={ROUTES.result}
+            element={
+              result ? (
+                <Result
+                  result={result}
+                  rawScores={rawScores}
+                  onViewFaculty={setModalFaculty}
+                  onRetake={startQuiz}
+                  onBrowse={() => navigate(ROUTES.browse)}
+                />
+              ) : (
+                <Navigate to={ROUTES.quiz} replace />
+              )
+            }
+          />
+          <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
+        </Routes>
       </main>
 
       <FacultyModal faculty={modalFaculty} onClose={() => setModalFaculty(null)} />
+      <Chatbot />
       <Footer />
     </div>
   );
